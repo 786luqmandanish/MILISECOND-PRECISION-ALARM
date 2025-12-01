@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Millisecond Alarm (Sound Fixed)</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #121212;
+            color: #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            transition: background-color 0.2s;
+        }
+        h1 {
+            color: #bb86fc;
+        }
+        #clock-container {
+            background-color: #1e1e1e;
+            padding: 25px 40px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+        #current-time {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #fff;
+            font-family: 'Courier New', Courier, monospace;
+            letter-spacing: 2px;
+            background-color: #333;
+            padding: 10px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .input-group {
+            display: inline-block;
+            margin: 0 5px;
+        }
+        .input-group label {
+            display: block;
+            font-size: 0.8rem;
+            color: #aaa;
+            margin-bottom: 5px;
+        }
+        input[type="number"] {
+            width: 70px;
+            padding: 10px;
+            font-size: 1.2rem;
+            background-color: #333;
+            color: #e0e0e0;
+            border: 1px solid #555;
+            border-radius: 6px;
+            text-align: center;
+            -moz-appearance: textfield; /* Firefox */
+        }
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        button {
+            font-size: 1.1rem;
+            font-weight: bold;
+            padding: 12px 25px;
+            margin-top: 20px;
+            cursor: pointer;
+            border: none;
+            border-radius: 6px;
+            transition: background-color 0.3s, transform 0.1s;
+        }
+        #setAlarmBtn {
+            background-color: #03dac6;
+            color: #121212;
+        }
+        #setAlarmBtn:hover {
+            background-color: #018786;
+        }
+        #setAlarmBtn:active {
+            transform: scale(0.98);
+        }
+        #status {
+            margin-top: 20px;
+            font-size: 1.1rem;
+            color: #bb86fc;
+            min-height: 1.2em; /* Reserve space */
+        }
+    </style>
+</head>
+<body>
+
+    <div id="clock-container">
+        <h1>Millisecond Precision Alarm</h1>
+        <div id="current-time">00:00:00.000</div>
+        
+        <div id="alarm-inputs">
+            <div class="input-group">
+                <label for="hour">Hour (0-23)</label>
+                <input type="number" id="hour" min="0" max="23" placeholder="HH">
+            </div>
+            <div class="input-group">
+                <label for="minute">Minute</label>
+                <input type="number" id="minute" min="0" max="59" placeholder="MM">
+            </div>
+            <div class="input-group">
+                <label for="second">Second</label>
+                <input type="number" id="second" min="0" max="59" placeholder="SS">
+            </div>
+            <div class="input-group">
+                <label for="millisecond">Millisecond</label>
+                <input type="number" id="millisecond" min="0" max="999" placeholder="MS">
+            </div>
+        </div>
+        
+        <button id="setAlarmBtn">Set Alarm</button>
+        <div id="status"></div>
+    </div>
+
+    <script>
+        const currentTimeDisplay = document.getElementById('current-time');
+        const statusDisplay = document.getElementById('status');
+        const setAlarmBtn = document.getElementById('setAlarmBtn');
+        const hourInput = document.getElementById('hour');
+        const minuteInput = document.getElementById('minute');
+        const secondInput = document.getElementById('second');
+        const millisecondInput = document.getElementById('millisecond');
+
+        let alarmTimeoutId = null;
+        
+        // --- SOUND CHANGE ---
+        // Pehle 'beeps/alarm_clock.ogg' tha, ab yeh naya sound hai
+        const alarmSound = new Audio('https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg');
+        alarmSound.loop = true; // Loop the sound until stopped
+
+        // Function to pad numbers
+        function pad(num, length = 2) {
+            return num.toString().padStart(length, '0');
+        }
+
+        // Update the current time clock continuously
+        function updateClock() {
+            const now = new Date();
+            const h = pad(now.getHours());
+            const m = pad(now.getMinutes());
+            const s = pad(now.getSeconds());
+            const ms = pad(now.getMilliseconds(), 3);
+            currentTimeDisplay.textContent = `${h}:${m}:${s}.${ms}`;
+        }
+        
+        // Start the clock (update every ~1ms for visual feedback)
+        setInterval(updateClock, 1);
+
+        // Function to trigger the alarm
+        function playAlarm() {
+            statusDisplay.textContent = "ALARM! WAKE UP!";
+            console.log("ALARM TRIGGERED!");
+            
+            // Visual alert
+            document.body.style.backgroundColor = '#cf6679'; // Red alert
+            
+            // Sound alert
+            alarmSound.play();
+
+            // Change button to "Stop Alarm"
+            setAlarmBtn.textContent = "Stop Alarm";
+            setAlarmBtn.style.backgroundColor = "#cf6679";
+            setAlarmBtn.onclick = stopAlarm; // Change click behavior
+        }
+        
+        // Function to stop the alarm
+        function stopAlarm() {
+            alarmSound.pause();
+            alarmSound.currentTime = 0; // Rewind
+            
+            document.body.style.backgroundColor = '#121212'; // Reset background
+            statusDisplay.textContent = "Alarm stopped.";
+            
+            setAlarmBtn.textContent = "Set Alarm";
+            setAlarmBtn.style.backgroundColor = "#03dac6";
+            setAlarmBtn.onclick = setAlarm; // Reset click behavior
+            
+            if (alarmTimeoutId) {
+                clearTimeout(alarmTimeoutId); // Clear any pending timeout
+                alarmTimeoutId = null;
+            }
+        }
+
+        // Function to set the alarm
+        function setAlarm() {
+            
+            // --- *** YEH HAI NAYA FIX *** ---
+            // Browser autoplay policy ko bypass karne ke liye.
+            // Hum user ke click par hi sound ko 'prime' kar rahe hain.
+            // Ise play karke तुरंत pause kar dete hain.
+            // Isse browser ko lagta hai ki user ne permission de di hai.
+            alarmSound.play();
+            alarmSound.pause();
+            alarmSound.currentTime = 0;
+            // --- *** FIX ENDS HERE *** ---
+
+            // Get values
+            const h = parseInt(hourInput.value || 0);
+            const m = parseInt(minuteInput.value || 0);
+            const s = parseInt(secondInput.value || 0);
+            const ms = parseInt(millisecondInput.value || 0);
+
+            if (isNaN(h) || isNaN(m) || isNaN(s) || isNaN(ms)) {
+                statusDisplay.textContent = "Invalid input. Please enter numbers.";
+                return;
+            }
+
+            // Create a Date object for the target alarm time
+            const targetTime = new Date();
+            targetTime.setHours(h);
+            targetTime.setMinutes(m);
+            targetTime.setSeconds(s);
+            targetTime.setMilliseconds(ms);
+
+            const currentTime = new Date();
+
+            // Calculate the time difference in milliseconds
+            let timeoutInMs = targetTime.getTime() - currentTime.getTime();
+
+            // If the time is in the past for today, set it for tomorrow
+            if (timeoutInMs <= 0) {
+                targetTime.setDate(targetTime.getDate() + 1); // Add 1 day
+                timeoutInMs = targetTime.getTime() - currentTime.getTime();
+                statusDisplay.textContent = `Alarm set for tomorrow at ${pad(h)}:${pad(m)}:${pad(s)}.${pad(ms, 3)}`;
+            } else {
+                statusDisplay.textContent = `Alarm set for ${pad(h)}:${pad(m)}:${pad(s)}.${pad(ms, 3)}`;
+            }
+
+            // Clear any previously set alarm
+            if (alarmTimeoutId) {
+                clearTimeout(alarmTimeoutId);
+            }
+
+            // Set the new alarm
+            alarmTimeoutId = setTimeout(playAlarm, timeoutInMs);
+            
+            console.log(`Alarm set. Timeout in ${timeoutInMs}ms.`);
+        }
+        
+        // Attach the event listener to the button
+        setAlarmBtn.onclick = setAlarm;
+
+    </script>
+</body>
+</html>
